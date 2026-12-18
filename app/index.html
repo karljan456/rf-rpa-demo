@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Harbour Portal – Vessel Arrivals</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem; background: #f4f6f8; color: #1d2a36; }
+  h1 { font-size: 1.4rem; margin-bottom: .2rem; }
+  p.sub { margin-top: 0; color: #5b6b7a; }
+  form, table { background: #fff; border-radius: 8px; padding: 1rem 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  form { display: grid; grid-template-columns: 160px 260px; gap: .6rem 1rem; align-items: center; max-width: 480px; }
+  label { font-weight: 600; font-size: .9rem; }
+  input, select { padding: .4rem; border: 1px solid #c4ccd4; border-radius: 4px; }
+  button { grid-column: 2; padding: .5rem; background: #0b5394; color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
+  #message { margin: 1rem 0; font-weight: 600; min-height: 1.2rem; }
+  #message.error { color: #b00020; }
+  #message.ok { color: #1b7f3b; }
+  table { margin-top: 1rem; border-collapse: collapse; min-width: 640px; }
+  th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #e3e7eb; }
+</style>
+</head>
+<body>
+<h1>Harbour Portal: Vessel Arrival Registration</h1>
+<p class="sub">Fictional demo application for the Robot Framework RPA presentation.</p>
+
+<form id="arrival-form" novalidate>
+  <label for="vessel">Vessel name</label>
+  <input id="vessel" name="vessel" type="text">
+
+  <label for="imo">IMO number</label>
+  <input id="imo" name="imo" type="text" placeholder="7 digits">
+
+  <label for="arrival">Arrival date</label>
+  <input id="arrival" name="arrival" type="date">
+
+  <label for="berth">Berth</label>
+  <select id="berth" name="berth">
+    <option value="">-- choose --</option>
+    <option>Old City Harbour</option>
+    <option>Muuga Harbour</option>
+    <option>Paldiski South Harbour</option>
+    <option>Paljassaare Harbour</option>
+  </select>
+
+  <label for="passengers">Passengers</label>
+  <input id="passengers" name="passengers" type="number" min="0">
+
+  <button id="submit" type="submit">Register arrival</button>
+</form>
+
+<div id="message"></div>
+
+<table id="arrivals">
+  <thead><tr><th>Vessel</th><th>IMO</th><th>Arrival</th><th>Berth</th><th>Passengers</th></tr></thead>
+  <tbody></tbody>
+</table>
+
+<script>
+  const form = document.getElementById('arrival-form');
+  const msg = document.getElementById('message');
+  const tbody = document.querySelector('#arrivals tbody');
+
+  function show(text, cls) { msg.textContent = text; msg.className = cls; }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = Object.fromEntries(new FormData(form).entries());
+    for (const [k, v2] of Object.entries(v)) v[k] = v2.trim();
+
+    if (!v.vessel)                    return show('Error: vessel name is required', 'error');
+    if (!/^\d{7}$/.test(v.imo))       return show('Error: IMO number must be exactly 7 digits', 'error');
+    if (!v.arrival)                   return show('Error: arrival date is required', 'error');
+    if (!v.berth)                     return show('Error: berth is required', 'error');
+    if (v.passengers === '' || Number(v.passengers) < 0)
+                                      return show('Error: passengers must be 0 or more', 'error');
+    const dup = [...tbody.rows].some(r => r.cells[1].textContent === v.imo && r.cells[2].textContent === v.arrival);
+    if (dup)                          return show('Error: arrival already registered', 'error');
+
+    const tr = tbody.insertRow();
+    tr.dataset.imo = v.imo;
+    for (const k of ['vessel', 'imo', 'arrival', 'berth', 'passengers']) tr.insertCell().textContent = v[k];
+    show('Arrival registered: ' + v.vessel, 'ok');
+    form.reset();
+  });
+</script>
+</body>
+</html>
